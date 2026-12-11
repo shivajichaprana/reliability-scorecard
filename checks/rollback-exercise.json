@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "rollback-exercise",
+  "title": "Reviewed rollback exercise",
+  "category": "recovery",
+  "description": "Restoration confidence requires evidence beyond the existence of a rollback command.",
+  "weight": 3,
+  "critical": true,
+  "evidence": {
+    "source": "manual",
+    "key": "rollback-exercise",
+    "max_age_hours": 168,
+    "description": "A scoped, timestamped local record supporting this requirement."
+  },
+  "pass_criteria": "A scoped exercise record verifies restoration and data integrity with explicit reviewer acceptance.",
+  "remediation": "Prepare a reviewed restoration procedure and supply an authorized exercise record; a simulation is not live proof."
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "service-owner",
+  "title": "Service ownership and escalation",
+  "category": "operations",
+  "description": "A service needs an accountable owner and a reviewed escalation path.",
+  "weight": 2,
+  "critical": true,
+  "evidence": {
+    "source": "manual",
+    "key": "ownership-review",
+    "max_age_hours": 720,
+    "description": "A scoped, timestamped local record supporting this requirement."
+  },
+  "pass_criteria": "An accountable team, escalation route and reviewer are identified for the evaluated service.",
+  "remediation": "Document the accountable team and escalation route, then request a scoped review."
+}

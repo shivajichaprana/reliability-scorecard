@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "alert-routing",
+  "title": "Reviewed alert routing",
+  "category": "observability",
+  "description": "An alert rule is useful only with an identified responder route and reviewed delivery evidence.",
+  "weight": 2,
+  "critical": true,
+  "evidence": {
+    "source": "cloud",
+    "key": "alert-route-review",
+    "max_age_hours": 24,
+    "description": "A scoped, timestamped local record supporting this requirement."
+  },
+  "pass_criteria": "A scoped, authorized delivery-test record identifies the alert condition, intended responder route and acknowledgment outcome.",
+  "remediation": "Document alert ownership and supply scoped routing evidence without inferring delivery from rule existence."
+}

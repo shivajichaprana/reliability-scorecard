@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "required-ci",
+  "title": "Default-branch validation",
+  "category": "delivery",
+  "description": "A release candidate needs required validation results tied to its exact revision.",
+  "weight": 3,
+  "critical": true,
+  "evidence": {
+    "source": "repository",
+    "key": "default-branch-ci",
+    "max_age_hours": 24,
+    "description": "A scoped, timestamped local record supporting this requirement."
+  },
+  "pass_criteria": "Required tests and validation checks succeed on the evaluated revision, with no missing required result.",
+  "remediation": "Resolve failing or missing required checks and record results for the exact revision."
+}

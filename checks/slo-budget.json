@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "slo-budget",
+  "title": "SLO and error-budget review",
+  "category": "availability",
+  "description": "Reliability decisions need explicit objectives and sufficiently complete observation windows.",
+  "weight": 3,
+  "critical": true,
+  "evidence": {
+    "source": "manual",
+    "key": "slo-budget-review",
+    "max_age_hours": 24,
+    "description": "A scoped, timestamped local record supporting this requirement."
+  },
+  "pass_criteria": "The record identifies a complete scoped observation window and confirms compliance with the declared service-objective and release-budget policy.",
+  "remediation": "Define the objective and observation window, resolve missing coverage, and obtain a reviewed budget assessment."
+}

@@ -32,6 +32,27 @@ Only top-level `.json` files are read. Schema references are restricted to the
 bundled document. Diagnostics identify file/field paths and constraints without
 printing input values. See [the check contract](checks/README.md).
 
+## Included requirements
+
+The catalog contains ten generic requirements. They describe evidence to obtain,
+not evidence already collected. No real account, repository, service identity,
+credential or observation is included.
+
+| Category | Check IDs |
+| --- | --- |
+| Availability | `slo-budget`, `health-signal` |
+| Observability | `alert-routing` |
+| Recovery | `rollback-exercise`, `backup-restore` |
+| Delivery | `required-ci`, `review-policy` |
+| Operations | `service-owner`, `response-runbook` |
+| Security | `least-privilege` |
+
+After installing the tools, the default command should report ten validated
+checks with no issues. `catalog_valid = true` means the definitions meet the
+schema; the readiness and promotion flags remain false. Human pass criteria
+require later interpretation against scoped, timestamped evidence. A source
+category does not establish how evidence was acquired or whether it is authentic.
+
 ## Scope
 
 Weights and critical flags are declarations for later scoring/gate logic. Pass

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "least-privilege",
+  "title": "Access review",
+  "category": "security",
+  "description": "Service access needs an accountable review of intended privileges and exceptions.",
+  "weight": 2,
+  "critical": true,
+  "evidence": {
+    "source": "manual",
+    "key": "access-review",
+    "max_age_hours": 168,
+    "description": "A scoped, timestamped local record supporting this requirement."
+  },
+  "pass_criteria": "A scoped review confirms intended least-privilege roles and privilege boundaries, identifies its reviewer, and has no unresolved privilege violation.",
+  "remediation": "Obtain an access-review record; do not grant permissions or collect credentials as part of catalog validation."
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "health-signal",
+  "title": "Fresh scoped health evidence",
+  "category": "availability",
+  "description": "Health claims require fresh evidence with a known scope and observation time.",
+  "weight": 2,
+  "critical": true,
+  "evidence": {
+    "source": "cloud",
+    "key": "health-signal",
+    "max_age_hours": 1,
+    "description": "A scoped, timestamped local record supporting this requirement."
+  },
+  "pass_criteria": "The supplied observation is healthy, matches the evaluated service and scope, and is within the declared freshness policy.",
+  "remediation": "Resolve unhealthy, stale, future-dated or missing observations before claiming health."
+}

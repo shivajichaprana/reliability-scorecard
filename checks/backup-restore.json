@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "backup-restore",
+  "title": "Backup restoration evidence",
+  "category": "recovery",
+  "description": "Backup existence alone does not establish that service data can be restored.",
+  "weight": 3,
+  "critical": true,
+  "evidence": {
+    "source": "cloud",
+    "key": "backup-restore-record",
+    "max_age_hours": 168,
+    "description": "A scoped, timestamped local record supporting this requirement."
+  },
+  "pass_criteria": "Evidence identifies the backup scope and a successful restoration with integrity checks and reviewed recovery objectives.",
+  "remediation": "Supply a scoped restoration record and integrity results rather than a backup-presence assertion."
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "review-policy",
+  "title": "Change review policy",
+  "category": "delivery",
+  "description": "Changes need a documented review policy and evidence of its intended enforcement.",
+  "weight": 2,
+  "critical": true,
+  "evidence": {
+    "source": "repository",
+    "key": "change-review-policy",
+    "max_age_hours": 168,
+    "description": "A scoped, timestamped local record supporting this requirement."
+  },
+  "pass_criteria": "The supplied repository record confirms required review and enforced branch protection for the evaluated release path.",
+  "remediation": "Document the review policy and obtain an independently reviewed repository configuration record."
+}

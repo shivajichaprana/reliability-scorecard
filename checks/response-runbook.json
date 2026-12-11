@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "response-runbook",
+  "title": "Incident response runbook",
+  "category": "operations",
+  "description": "Operational responders need current diagnosis and restoration guidance.",
+  "weight": 2,
+  "critical": false,
+  "evidence": {
+    "source": "manual",
+    "key": "runbook-review",
+    "max_age_hours": 168,
+    "description": "A scoped, timestamped local record supporting this requirement."
+  },
+  "pass_criteria": "A reviewed runbook covers diagnosis, mitigation, restoration and escalation for the service.",
+  "remediation": "Update and review the runbook using a fictional or separately authorized exercise."
+}
