@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:reliability-scorecard:check:v1",
+  "title": "Readiness check definition",
+  "description": "A local evidence requirement, not an observed result or production authorization.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "id",
+    "title",
+    "category",
+    "description",
+    "weight",
+    "critical",
+    "evidence",
+    "pass_criteria",
+    "remediation"
+  ],
+  "properties": {
+    "version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}(?![\\s\\S])",
+      "maxLength": 64
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "\\S"
+    },
+    "category": {
+      "enum": [
+        "availability",
+        "observability",
+        "recovery",
+        "delivery",
+        "operations",
+        "security"
+      ]
+    },
+    "description": {
+      "$ref": "#/$defs/text"
+    },
+    "weight": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "critical": {
+      "type": "boolean"
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "key",
+        "max_age_hours",
+        "description"
+      ],
+      "properties": {
+        "source": {
+          "enum": [
+            "repository",
+            "cloud",
+            "manual"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}(?![\\s\\S])",
+          "maxLength": 64
+        },
+        "max_age_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "pass_criteria": {
+      "$ref": "#/$defs/text"
+    },
+    "remediation": {
+      "$ref": "#/$defs/text"
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "\\S"
+    }
+  }
+}
