@@ -1,9 +1,10 @@
 # Reliability scorecard
 
-A local catalog of production-readiness evidence requirements. Check definitions
-have bounded weights, criticality, an evidence contract, pass criteria and
-remediation guidance. Validation checks definition structure and identity only;
-it does not collect evidence, calculate scores, or approve promotion.
+A local catalog of production-readiness requirements with offline evidence
+adapters. Check definitions have bounded weights, criticality, an evidence
+contract, pass criteria and remediation guidance. Catalog validation checks
+structure and identity; separate collection tools normalize supplied local
+exports and report freshness. Scoring and promotion decisions are not implemented.
 
 ## Validate the catalog
 
@@ -53,6 +54,96 @@ schema; the readiness and promotion flags remain false. Human pass criteria
 require later interpretation against scoped, timestamped evidence. A source
 category does not establish how evidence was acquired or whether it is authentic.
 
+## Collect supplied local exports
+
+[Cloud](collect/aws.py) and [repository](collect/repository.py) adapters consume
+sanitized local JSON in this project's export format. They do not accept native
+AWS API responses or invoke AWS/GitHub APIs. The examples are fictional and use
+service/environment aliases and a synthetic full revision.
+
+```sh
+python -m collect.cache \
+  --cloud-export examples/cloud-export.json \
+  --repository-export examples/repository-export.json \
+  --cached-at 2026-01-02T10:00:00Z --as-of 2026-01-02T10:01:00Z \
+  --service example-service --environment sandbox \
+  --revision aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+  --check-id health-signal --check-id required-ci
+```
+
+This emits a complete collection report for the two selected requirements.
+`collection_complete` means all selected requirements have matching, fresh
+records. It does not mean their assertions are positive or their pass criteria
+satisfied. Fresh `unhealthy`, `failure`, `pending`, `cancelled` or `unknown`
+assertions remain visible and can still accompany `collection_complete = true`.
+`readiness_evaluated` and `promotion_enabled` always remain false.
+
+| Exit | Collection meaning |
+| --- | --- |
+| 0 | Fresh matching records exist for every selected requirement; inspect source assertions independently |
+| 1 | Valid report has missing, stale, expired or future-cache evidence |
+| 2 | Invalid/unreadable export, cache, catalog, selection or configuration; generic stderr error with no report |
+
+Omit `--check-id` to request the full catalog. The included exports supply two
+of ten requirements, so the default full-catalog report is incomplete and exits
+1. Manual-source requirements remain missing; there is no manual adapter yet.
+Unknown/duplicate selections fail. Records match exact source, key, service and
+environment; repository records additionally match the exact requested revision.
+Cloud records have no revision binding. The newest observation is selected, with
+no fallback to an older more favorable assertion.
+
+### Export and snapshot contracts
+
+A cloud export has exactly `version` (integer 1), `scope`, `exported_at` and
+`records`. A repository export also requires `revision` (40 lowercase hex digits).
+`scope` has exactly `service` and `environment`, both canonical lowercase slugs
+of at most 64 characters. Each record has exactly `id`, `key`, `observed_at`,
+`reference` and `assertion`. IDs, keys and reference aliases use the same slug
+format. Cloud assertions are `healthy`, `unhealthy` or `unknown`; repository
+assertions are `success`, `failure`, `pending`, `cancelled` or `unknown`.
+
+Times require seconds, a known explicit UTC offset, and at most six fractional
+digits. Naive/unknown `-00:00` offsets and UTC-range overflow are rejected. Reports
+normalize times to UTC. Observations cannot postdate their export, and exports
+cannot postdate cache creation. Unexpected fields, duplicate JSON keys, bad
+assertions and malformed records reject input even when outside requested scope.
+
+The cache report contains `version`, `cached_at`, `ttl_seconds` and normalized
+`records`; each normalized record adds `source`, `scope`, `exported_at` and a
+nullable `revision`. Exact normalized replays with the same source-qualified ID
+collapse. Conflicting versions of that ID, or conflicting assertions at the same
+source/key/scope/revision/instant, reject the entire cache. IDs from different
+sources have separate namespaces. Every record is validated before selection.
+
+The cache TTL is an integer 1–86400 seconds (default 300). A cache expires exactly
+at its TTL deadline and a cache created after evaluation time is unavailable.
+Observation age comes from the original `observed_at`, using the check's
+`max_age_hours`; equality at that age limit is allowed. Rebuilding/reloading a
+cache never refreshes observation time. Cached source assertions and caller
+supplied times are not authenticated, signed, or proof of current service health.
+
+### Replay a local snapshot
+
+The tool prints a report to stdout and writes no cache automatically. To save and
+replay, redirect the example command's output to an ignored `reports/collection.json`,
+then extract just its `cache` object:
+
+```sh
+mkdir -p reports
+python -c 'import json; from pathlib import Path; print(json.dumps(json.loads(Path("reports/collection.json").read_text())["cache"]))' > reports/cache.json
+python -m collect.cache --cache reports/cache.json \
+  --as-of 2026-01-02T10:04:00Z \
+  --service example-service --environment sandbox \
+  --revision aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+  --check-id health-signal --check-id required-ci
+```
+
+Replay retains the snapshot's creation time and TTL. Combining `--cache` with
+exports, `--cached-at` or `--ttl-seconds` is rejected. Evaluation at 10:05:00Z for
+the example cache expires and exits 1; replay does not fetch replacement evidence.
+Use only synthetic examples when sharing reports. Review source scope,
+completeness, revision and provenance before later scoring or gate evaluation.
+
 ## Scope
 
 Weights and critical flags are declarations for later scoring/gate logic. Pass
@@ -68,7 +159,7 @@ validation. Missing observations cannot become a production-readiness pass.
 python -m pytest -q --strict-config --strict-markers
 python -m ruff check .
 python -m ruff format --check .
-python -m mypy --strict catalog tests
+python -m mypy --strict catalog collect tests
 ```
 
 Tests use temporary directories and synthetic check definitions. CI runs Python
