@@ -4,7 +4,8 @@ A local catalog of production-readiness requirements with offline evidence
 adapters. Check definitions have bounded weights, criticality, an evidence
 contract, pass criteria and remediation guidance. Catalog validation checks
 structure and identity; separate collection tools normalize supplied local
-exports and report freshness. Scoring and promotion decisions are not implemented.
+exports and report freshness. An offline scorer combines bound review verdicts with fresh evidence.
+Promotion gates are not implemented.
 
 ## Validate the catalog
 
@@ -144,10 +145,97 @@ the example cache expires and exits 1; replay does not fetch replacement evidenc
 Use only synthetic examples when sharing reports. Review source scope,
 completeness, revision and provenance before later scoring or gate evaluation.
 
+## Calculate a weighted review score
+
+The [scorer](scoring/weights.py) evaluates every configured check. Its denominator
+is the sum of all configured weights, including unknown, missing, stale and failed
+checks. Only an applicable `pass` review earns that check's weight. There is no
+review-based check selection or partial-credit rule. Category totals and each
+check's contribution remain visible.
+
+A review must match the target service/environment and revision, bind the exact
+check definition and normalized evidence record by SHA-256, and be dated from
+the record's export time through the explicit assessment time (inclusive). The
+record must still be fresh for that check. Even a bound `pass` cannot earn credit
+from an unhealthy, failed, pending, cancelled or unknown source assertion.
+A positive source assertion alone earns nothing without a matching review.
+
+Missing/inapplicable reviews and unavailable evidence are `unknown` and earn zero;
+a bound, fresh `fail` is a known failure and also earns zero. The output reports
+reasons and `critical_unresolved` IDs. `assessment_complete` means every configured
+check has an applicable pass/fail review; completeness does not mean all passed.
+Numeric tiers do not enforce critical-check gates or approve promotion.
+
+The included cache and review files are synthetic assumptions for two of ten
+requirements. Run from the repository root:
+
+```sh
+python -m scoring.weights \
+  --cache examples/scoring-cache.json --reviews examples/scoring-reviews.json \
+  --service example-service --environment sandbox \
+  --revision aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+  --as-of 2026-01-02T10:01:00Z
+```
+
+Expect **exit 1 with a valid partial report**: earned weight 5 of 24,
+`score_percent = "20.833333"`, tier `needs-work`, and incomplete assessment.
+The other eight requirements remain unknown. Manual-source evidence is not
+implemented by the collection adapters, so those requirements cannot be credited
+from these inputs. `reviews_authenticated`, `readiness_evaluated` and
+`promotion_enabled` remain false, including for a complete numeric gold score.
+
+| Scoring exit | Meaning |
+| --- | --- |
+| 0 | Every configured check has an applicable pass/fail result; failures may remain |
+| 1 | Valid weighted report contains unknown results |
+| 2 | Invalid/unreadable catalog, cache, review, target or tier policy; generic stderr error with no report |
+
+### Tier policy and exact arithmetic
+
+[The default example policy](scoring/tiers.py) uses `needs-work` from 0%, `bronze`
+from 70%, `silver` from 85%, and `gold` from 95%. These configurable thresholds
+are example policy choices, not organizational release criteria. Boundaries are
+inclusive and compared by integer cross-multiplication of earned/total weights.
+Reported percentages are decimal strings truncated to six fractional places;
+display formatting never decides a tier. Reports retain exact integer weights.
+
+Use `--tiers path/to/policy.json` for a local policy with exactly `version` (integer
+1) and `tiers`, an array of `{ "name": "base", "minimum_percent": 0 }` objects.
+Names are unique canonical slugs; thresholds are integer percentages 0–100 in
+strictly increasing order starting at zero. A final 100% tier is supported.
+Malformed, duplicate, fractional or unsorted thresholds reject the assessment.
+
+### Review contract and limits
+
+A review file contains exactly `version` (integer 1), `scope`, `revision` and
+`reviews`. Scope uses the collection schema. Each review has exactly `check_id`,
+`verdict` (`pass`, `fail` or `unknown`), `reviewer` (canonical alias), `reviewed_at`,
+`definition_sha256` and `evidence_sha256`. Duplicate/unknown check IDs, invalid
+hashes, timestamps, target mismatches and extra fields reject the file. Review
+order is irrelevant. Changed definitions/evidence or mistimed reviews remain
+unknown with explicit reasons. Replacing a hash asserts a new review; it does not
+perform one or establish a reviewer identity.
+
+Fingerprints hash UTF-8 JSON with sorted keys, compact separators, unescaped
+Unicode and nonfinite values forbidden (`scoring.weights.digest`). Evidence hashes
+use the normalized `Evidence.report()` object, including original observation/
+export times, source, scope, reference, assertion and revision. Definition hashes
+cover the entire parsed definition, including weight, criticality and criteria.
+Catalog and tier-policy hashes identify the full configured assessment inputs.
+The scorer loads definitions once and rechecks cache scope, revision and freshness;
+it does not trust a collector report's `collection_complete` boolean.
+
+Catalogs, policies, cache snapshots and review assertions are supplied local
+inputs. Hash binding detects mismatches; it does not authenticate their origin,
+prove pass criteria, or validate that the configured catalog is an approved complete
+organizational standard. Human criteria require an actual review outside these
+tools. No network calls, automatic review generation, exemptions, promotion gates
+or deployment actions run as part of scoring.
+
 ## Scope
 
-Weights and critical flags are declarations for later scoring/gate logic. Pass
-criteria and remediation are review text, not executable commands. Source kinds
+Weights feed the local reviewed score; critical flags are reported separately for
+later gates. Pass criteria and remediation are review text, not executable commands. Source kinds
 and evidence aliases do not establish real integrations or evidence authenticity.
 There are no network clients, cloud SDKs, credentials, deployments or writes to
 an infrastructure service. No score or permission can be inferred from schema
@@ -159,7 +247,7 @@ validation. Missing observations cannot become a production-readiness pass.
 python -m pytest -q --strict-config --strict-markers
 python -m ruff check .
 python -m ruff format --check .
-python -m mypy --strict catalog collect tests
+python -m mypy --strict catalog collect scoring tests
 ```
 
 Tests use temporary directories and synthetic check definitions. CI runs Python

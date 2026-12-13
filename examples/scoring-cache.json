@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "cached_at": "2026-01-02T10:00:00+00:00",
+  "ttl_seconds": 300,
+  "records": [
+    {
+      "id": "synthetic-health",
+      "source": "cloud",
+      "key": "health-signal",
+      "scope": {
+        "service": "example-service",
+        "environment": "sandbox"
+      },
+      "observed_at": "2026-01-02T09:59:45+00:00",
+      "exported_at": "2026-01-02T10:00:00+00:00",
+      "reference": "synthetic-health-export",
+      "revision": null,
+      "assertion": "healthy"
+    },
+    {
+      "id": "synthetic-ci",
+      "source": "repository",
+      "key": "default-branch-ci",
+      "scope": {
+        "service": "example-service",
+        "environment": "sandbox"
+      },
+      "observed_at": "2026-01-02T09:59:30+00:00",
+      "exported_at": "2026-01-02T10:00:00+00:00",
+      "reference": "synthetic-ci-export",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "assertion": "success"
+    }
+  ]
+}

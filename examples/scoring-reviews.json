@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "scope": {
+    "service": "example-service",
+    "environment": "sandbox"
+  },
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "reviews": [
+    {
+      "check_id": "health-signal",
+      "verdict": "pass",
+      "reviewer": "synthetic-reviewer",
+      "reviewed_at": "2026-01-02T10:00:30Z",
+      "definition_sha256": "30e818738b679a4092be2a1324c0573e27d7e31f30c46938468f35a84b1e86f6",
+      "evidence_sha256": "de75b4055e941b9c8c43e27e713182eeb59c1ee6d53389f492eb04ec94331e2b"
+    },
+    {
+      "check_id": "required-ci",
+      "verdict": "pass",
+      "reviewer": "synthetic-reviewer",
+      "reviewed_at": "2026-01-02T10:00:30Z",
+      "definition_sha256": "e07ab43b1d9e1609806ee3d2115579f363318156de660b848d1aa83213829531",
+      "evidence_sha256": "094e54e532fd4a04ac17e29f352ee8e814e9b4a96db0067b7df2c3a98a188948"
+    }
+  ]
+}

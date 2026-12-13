@@ -7,7 +7,7 @@ import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
-from typing import NoReturn
+from typing import NoReturn, cast
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
@@ -50,7 +50,9 @@ def local_references(value: object) -> None:
             local_references(item)
 
 
-def validate_catalog(directory: Path) -> dict[str, object]:
+def _inspect_catalog(
+    directory: Path,
+) -> tuple[dict[str, object], dict[str, dict[str, object]]]:
     schema = load_json(ROOT / "schema/check.schema.json")
     local_references(schema)
     Draft202012Validator.check_schema(schema)
@@ -61,6 +63,7 @@ def validate_catalog(directory: Path) -> dict[str, object]:
     issues: list[str] = []
     identifiers: set[str] = set()
     valid_ids: list[str] = []
+    definitions: dict[str, dict[str, object]] = {}
     if not paths:
         issues.append("Catalog must contain at least one JSON check.")
     for path in paths:
@@ -94,8 +97,9 @@ def validate_catalog(directory: Path) -> dict[str, object]:
             issues.append(f"{path.name}: check identifier must match filename")
         else:
             valid_ids.append(identifier)
+            definitions[identifier] = cast(dict[str, object], source)
         identifiers.add(identifier)
-    return {
+    report = {
         "catalog_valid": not issues,
         "file_count": len(paths),
         "validated_check_count": len(valid_ids),
@@ -104,6 +108,20 @@ def validate_catalog(directory: Path) -> dict[str, object]:
         "readiness_evaluated": False,
         "promotion_enabled": False,
     }
+
+    return report, definitions
+
+
+def validate_catalog(directory: Path) -> dict[str, object]:
+    return _inspect_catalog(directory)[0]
+
+
+def load_definitions(directory: Path) -> dict[str, dict[str, object]]:
+    """Return the exact validated definitions from one catalog read."""
+    report, definitions = _inspect_catalog(directory)
+    if not report["catalog_valid"]:
+        raise ValueError("Scoring requires a valid nonempty check catalog.")
+    return definitions
 
 
 def main(argv: Sequence[str] | None = None) -> int:
