@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "catalog_sha256": "242e77ff0fb18b547dc4e79b562b23133e3638b96da56036e5a34eae909c0db8",
+  "tier_policy_sha256": "1ce1bc86d4e087ebfeaf62c8a46ad139e90bb4e3671fcea35c12a23884c1461d",
+  "minimum_tier": "gold"
+}

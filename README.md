@@ -5,7 +5,7 @@ adapters. Check definitions have bounded weights, criticality, an evidence
 contract, pass criteria and remediation guidance. Catalog validation checks
 structure and identity; separate collection tools normalize supplied local
 exports and report freshness. An offline scorer combines bound review verdicts with fresh evidence.
-Promotion gates are not implemented.
+An advisory local gate recomputes scores and validates bound exemptions; no promotion action runs.
 
 ## Validate the catalog
 
@@ -230,12 +230,99 @@ inputs. Hash binding detects mismatches; it does not authenticate their origin,
 prove pass criteria, or validate that the configured catalog is an approved complete
 organizational standard. Human criteria require an actual review outside these
 tools. No network calls, automatic review generation, exemptions, promotion gates
-or deployment actions run as part of scoring.
+or deployment actions run as part of scoring itself. The separate advisory gate
+below consumes the raw inputs and recomputes this assessment.
+
+## Evaluate an advisory gate
+
+[The gate model](gates/evaluate.py) recomputes the full score from raw definitions,
+cache and reviews at the explicit decision time. There is no score-file input.
+It requires fresh, final source evidence, applicable pass/fail reviews for every
+configured check, no critical failure, and the raw weighted minimum tier.
+Missing/stale/future-cache/wrong-scope/revision evidence, unknown reviews and
+pending/cancelled/unknown source assertions always block. A numeric gold score
+cannot clear a critical failure.
+
+```sh
+python -m gates.evaluate \
+  --cache examples/scoring-cache.json --reviews examples/scoring-reviews.json \
+  --service example-service --environment sandbox \
+  --revision aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+  --as-of 2026-01-02T10:01:00Z
+```
+
+The supplied partial example **exits 1 with `gate_status = "blocked"`**, including
+missing-evidence blockers and the minimum-tier shortfall. It retains the original
+5/24 assessment. A satisfied model returns exit 0; invalid local inputs/configuration
+return exit 2 with stderr and no JSON report. Regardless of model result,
+`decision_mode` is `advisory_only`, `promotion_enabled` and `execution_enabled`
+are false, and review/exemption authentication flags are false. Exit 0 is a local
+policy-model result, not authenticated operational approval or a promotion action.
+
+### Pin the configured assessment context
+
+[The default gate policy](gates/policy.json) contains exactly `version` (integer 1),
+`catalog_sha256`, `tier_policy_sha256`, and `minimum_tier`. It pins the complete
+bundled catalog and default tier policy and requires `gold`. Use `--gate-policy`
+for another local policy and `--tiers` for a custom scoring-tier policy. The named
+minimum must exist in that tier policy. Context fingerprint drift blocks even
+when the recomputed numeric score passes. The threshold comparison uses the raw
+integer weights, not the displayed percentage or editable tier label.
+
+Fingerprint fields are lowercase SHA-256 using `scoring.weights.digest`: the
+catalog object returned by `load_definitions` and the normalized `Policy.report()`.
+An input catalog/policy needs a separately reviewed expected context; these local
+files do not authenticate that approval. Do not blindly regenerate fingerprints
+just to remove a drift blocker. Reports retain the recomputed assessment, effective
+gate policy, its fingerprint, blockers and exemption audit.
+
+### Bound and expiring exemptions
+
+[`gates/exemptions.yaml`](gates/exemptions.yaml) defaults to an empty manifest.
+The reader deliberately uses **JSON syntax only**, a valid YAML 1.2 subset, with
+strict duplicate-key checks and no new parser dependency. General YAML syntax,
+anchors and tags are not accepted. The same syntax applies to a custom file passed
+with `--exemptions`.
+
+The manifest has exactly `version` (integer 1) and `exemptions` (an array). Every
+entry requires these fields:
+
+| Fields | Binding or validity requirement |
+| --- | --- |
+| `id`, `check_id` | Canonical aliases; entry IDs are unique and checks must exist in the current catalog |
+| `scope`, `revision` | Exact target service/environment and full lowercase commit revision |
+| `catalog_sha256`, `tier_policy_sha256` | Exact recomputed catalog and normalized tier-policy fingerprints |
+| `definition_sha256`, `evidence_sha256` | Exact definition and selected normalized evidence fingerprints |
+| `review_sha256` | Fingerprint of the normalized bound `Review.report()` object |
+| `approved_by`, `reason` | Canonical declared approver alias and 10–1024 printable reason characters |
+| `approved_at`, `expires_at` | Known-offset timestamps; positive interval at most seven days |
+
+Validity includes approval time and excludes expiry time. Approval cannot predate
+the bound review. A candidate applies only to a fresh, explicitly reviewed,
+**noncritical known failure with final source evidence**. Missing/unknown/stale
+inputs and critical failures are never exemptible. Applied exemptions waive only
+that check's failure constraint: they do not turn it into a pass, add earned weight,
+remove denominator weight, or waive the minimum tier. A valid waiver on one check
+cannot hide a missing result on another check.
+
+Out-of-scope, mismatched, future, expired or ineligible entries are retained as
+ignored audit records. Duplicate IDs, unknown check IDs and malformed entries
+reject the whole input, even if they would otherwise be unused. Two simultaneously
+applicable exemptions for one failure block as ambiguous rather than selecting
+one. Distinct historical/other-target entries can coexist when structurally valid;
+only a single currently applicable entry can excuse a known noncritical failure.
+
+The seven-day cap is an example model limit, not an organizational approval policy.
+Declared approvers, reviews and local snapshots remain unauthenticated assertions.
+A real deployment system would need its own trusted policies and approval checks;
+this repository connects none. Rerunning at a later decision time recomputes
+freshness and exception expiry and may block an earlier satisfied model. No
+exemption, score or CLI exit changes infrastructure or grants access.
 
 ## Scope
 
 Weights feed the local reviewed score; critical flags are reported separately for
-later gates. Pass criteria and remediation are review text, not executable commands. Source kinds
+the advisory gate. Pass criteria and remediation are review text, not executable commands. Source kinds
 and evidence aliases do not establish real integrations or evidence authenticity.
 There are no network clients, cloud SDKs, credentials, deployments or writes to
 an infrastructure service. No score or permission can be inferred from schema
@@ -247,7 +334,7 @@ validation. Missing observations cannot become a production-readiness pass.
 python -m pytest -q --strict-config --strict-markers
 python -m ruff check .
 python -m ruff format --check .
-python -m mypy --strict catalog collect scoring tests
+python -m mypy --strict catalog collect scoring gates tests
 ```
 
 Tests use temporary directories and synthetic check definitions. CI runs Python
