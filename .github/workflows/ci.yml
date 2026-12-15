@@ -1,4 +1,4 @@
-name: Check catalog validation
+name: Reliability scorecard validation
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Install pinned validation tools
         run: python -m pip install -r requirements-dev.txt
-      - name: Test strict definition contracts
+      - name: Test catalog, collection, scoring and gates
         run: python -m pytest -q --strict-config --strict-markers
       - name: Check lint, formatting and types
         run: |
@@ -38,14 +38,33 @@ jobs:
       - name: Validate declared checks without collecting evidence
         run: python -m catalog.validate
 
+  examples:
+    name: Offline CLI pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: '3.13'
+      - name: Install pinned validation tools
+        run: python -m pip install -r requirements-dev.txt
+      - name: Verify export, replay, score and blocked-gate CLI contracts
+        run: python tests/check_examples.py
+
   ci-complete:
     name: ci-complete
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: validate
+    needs: [validate, examples]
     if: ${{ always() }}
     steps:
-      - name: Require successful matrix
+      - name: Require successful matrix and CLI pipeline
         env:
           VALIDATION_RESULT: ${{ needs.validate.result }}
-        run: test "$VALIDATION_RESULT" = success
+          EXAMPLES_RESULT: ${{ needs.examples.result }}
+        run: |
+          test "$VALIDATION_RESULT" = success
+          test "$EXAMPLES_RESULT" = success
