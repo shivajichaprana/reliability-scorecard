@@ -69,6 +69,31 @@ adapter. The current two-export pipeline cannot satisfy all ten requirements.
 Local hashes detect mismatches but do not authenticate evidence, reviewer identity
 or organizational policy. Human pass criteria require an actual external review.
 
+## Make targets
+
+Run `make` or `make help` for the target list. The default only prints help.
+After setup, `make check` runs the full local validation suite. `make collect`,
+`make replay`, `make score` and `make gate` print JSON using the synthetic defaults;
+all four intentionally fail with Make exit **2** because their underlying CLI exits
+1 for an incomplete or blocked report. Invalid input also fails through Make; read
+the CLI diagnostic and report rather than inferring meaning from Make's code alone.
+`make examples` verifies those expected outcomes and succeeds when contracts match.
+
+```sh
+make help
+make check
+```
+
+Use `PYTHON=/path/to/python` to select one executable (quote paths with spaces).
+Input variables are `CHECKS`, `CLOUD_EXPORT`, `REPOSITORY_EXPORT`, `CACHE`, `REVIEWS`,
+`GATE_POLICY`, `EXEMPTIONS` and optional `TIERS`. Target/time variables are `SERVICE`,
+`ENVIRONMENT`, `REVISION`, `CACHED_AT`, `AS_OF` and `TTL_SECONDS`. `collect` uses both
+export files; `replay` uses `CACHE` and retains its time/TTL. Scoring and gating always
+use the entire configured catalog. Make writes no persistent report; redirect stdout
+to a local file if needed, checking the exit status separately. Treat command-line
+variable values as trusted local configuration. No target installs dependencies,
+changes access, collects live data or deploys resources.
+
 ## Development
 
 ```sh
